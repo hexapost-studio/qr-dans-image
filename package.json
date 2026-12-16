@@ -5,5 +5,5 @@
   "license": "MIT",
   "description": "Incruste un QR code dans une image, de très visible à presque invisible, avec contrôle de lecture.",
   "scripts": { "build": "node build.js", "test": "node build.js && node tests/lecture.js" },
-  "devDependencies": { "@zxing/library": "0.21.3", "jsqr": "1.4.0", "qrcode": "1.4.4", "sharp": "^0.34.0" }
+  "devDependencies": { "@zxing/library": "0.21.3", "jsqr": "1.4.0", "qrcode": "1.4.4", "sharp": "^0.35.5" }
 }
