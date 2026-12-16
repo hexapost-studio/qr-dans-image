@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QR dans l'image</title>
+<meta name="claude:search" content="Outil en français qui incruste un QR code dans une image. On dépose une photo, un logo ou une affiche entière, on place le code, on colle un lien et on choisit incrustation ou transparence et on règle un curseur de très visible à presque invisible, avec pinceau pour protéger un visage, contrôle de lecture, test au téléphone et export PNG ou JPG. Fond menthe et blanc, aperçu géant. Autres noms : générateur de QR code artistique, QR halftone, QR caché.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0f0e);--ink:light-dark(#0b0d0c,#f2f6f3);--field:light-dark(#b8f5d0,#143a27);--line:light-dark(#0b0d0c,#b8f5d0);--soft:light-dark(#5b615d,#a5afa9);--ok:light-dark(#00693a,#7df0ae);--mid:light-dark(#8a5200,#ffc46b);--ko:light-dark(#b3201a,#ff9388)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,output{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.b{min-height:44px;padding:8px 16px;border:2px solid var(--line);background:none;border-radius:8px;font-weight:600;cursor:pointer}
+.b:hover{background:var(--field)}
+.b.p{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.b:disabled{opacity:.5;cursor:wait}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--ink);cursor:pointer}
+</style></head><body>
+<style>
+main{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);min-height:100vh}
+.g{background:var(--field);padding:clamp(16px,3vw,40px)}
+.g>div{position:sticky;top:24px;max-width:640px;margin-inline:auto;display:grid;gap:14px}
+.d{padding:clamp(20px,3vw,40px) clamp(16px,3vw,40px);display:grid;gap:26px;align-content:start;max-width:640px}
+h1{font-size:clamp(32px,4vw,46px)}
+#zone{position:relative;border:2px solid transparent;justify-self:center;line-height:0}
+#zone.sur{border-color:var(--line);border-style:dashed}
+#vue{display:block;max-width:100%;max-height:62vh;cursor:grab;background:#8883}
+#cal{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#etapes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#etapes button{border:0;padding:0;background:none;cursor:pointer;font-size:13px;display:grid;gap:4px;text-align:center}
+#etapes canvas{width:100%;aspect-ratio:1;display:block;outline:3px solid transparent}
+#etapes [aria-pressed=true] canvas{outline-color:var(--line)}
+#etapes [aria-pressed=true]{font-weight:600}
+.l{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media(max-width:679px){main{grid-template-columns:minmax(0,1fr)}.g>div{position:static}}
+</style>
+<style>
+fieldset{border:0;padding:0;margin:0;display:grid;gap:10px}
+legend,.t{font-weight:600;padding:0;margin-bottom:6px;display:block}
+.seg{display:flex;flex-wrap:wrap;gap:8px}.seg label{position:relative}
+.seg input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg span{display:flex;align-items:center;min-height:44px;padding:0 14px;border:2px solid var(--line);border-radius:8px}
+.seg input:checked+span{background:var(--ink);color:var(--bg)}
+.seg input:focus-visible+span{outline:3px solid var(--ink);outline-offset:3px}
+.bout{display:flex;justify-content:space-between;font-size:14px}
+.g .t{display:flex;justify-content:space-between;margin:0}
+.n{font-size:14px;color:var(--soft);margin:0}.g .n{color:inherit}
+#pinceau[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+<main>
+<section class="g" aria-label="Aperçu"><div>
+<div id="zone"><canvas id="vue" role="img" aria-label="Aperçu du QR code dans l'image"></canvas><canvas id="cal" aria-hidden="true"></canvas></div>
+<div><label class="t" for="deg"><span id="tdeg">Degré d'incrustation</span><span id="vdeg"></span></label>
+<input id="deg" type="range" min="0" max="100" step="1">
+<div class="bout"><span>Très visible</span><span>Presque invisible</span></div></div>
+<div id="etapes"></div>
+<div class="l"><button class="b" id="orig" type="button">Maintenir : original</button><button class="b" id="pinceau" type="button" aria-pressed="false">Protéger une zone</button><button class="b" id="gom1" type="button" hidden>Annuler le trait</button><button class="b" id="gom" type="button" hidden>Tout effacer</button></div>
+<div id="opt" hidden><label class="t" for="larg">Taille du pinceau</label><input id="larg" type="range" min=".02" max=".2" step=".01"></div>
+<p class="n" id="aide"></p>
+</div></section>
+<section class="d">
+<style>
+#lien{width:100%;min-height:48px;padding:10px 12px;border:2px solid var(--line);border-radius:8px;background:var(--bg)}
+.ex{display:flex;gap:8px}.ex button{width:56px;height:56px;padding:0;border:2px solid transparent;border-radius:8px;background-size:cover;background-position:center;cursor:pointer}
+.ex [aria-pressed=true]{border-color:var(--line)}
+.vd{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:center;border-top:3px solid var(--line);padding-top:14px}
+.vd output{font-size:44px;grid-row:span 2}.vd strong{font-size:18px}
+.ok{color:var(--ok)}.mid{color:var(--mid)}.ko{color:var(--ko)}
+details{border-top:1px solid var(--soft);padding-top:12px}summary{cursor:pointer;font-weight:600;min-height:32px}
+details>div{display:grid;gap:20px;padding-top:14px}
+select{min-height:44px;padding:0 12px;border:2px solid var(--line);border-radius:8px;background:var(--bg)}
+#sortie img{width:100%;height:auto;display:block}
+dialog{border:0;padding:20px;max-width:none;max-height:none;width:100%;height:100%;background:#fff;color:#0b0d0c;color-scheme:light;--line:#0b0d0c;--ink:#0b0d0c;--bg:#fff;--field:#b8f5d0;--soft:#5b615d}
+dialog>div{min-height:100%;display:grid;gap:18px;justify-items:center;align-content:center;text-align:center;max-width:560px;margin:auto}
+dialog .l,dialog .seg{justify-content:center}dialog h2{font-size:28px}#tc{max-width:100%}
+</style>
+<h1>QR dans l'image</h1>
+<fieldset><legend>Image</legend>
+<div class="l"><button class="b" id="choisir" type="button">Choisir une image</button><input type="file" id="fichier" accept="image/*" hidden><div class="ex" id="ex"></div></div>
+<p class="n" id="info"></p></fieldset>
+<fieldset><legend>Format</legend><div class="seg"><label><input type="radio" name="cadre" value="carre"><span>QR carré</span></label><label><input type="radio" name="cadre" value="entier"><span>Placé dans l'image entière</span></label></div></fieldset>
+<div id="ftaille"><label class="t" for="taille">Taille du code dans l'image</label><input id="taille" type="range" min=".2" max="1" step=".01"><p class="n" id="ntaille"></p></div>
+<div><label class="t" for="lien">Lien ou texte à encoder</label><input id="lien" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://"><p class="n" id="nlien" style="margin-top:6px"></p></div>
+<fieldset><legend>Méthode</legend><div class="seg"><label><input type="radio" name="mode" value="inc"><span>Incrustation</span></label><label><input type="radio" name="mode" value="tra"><span>Transparence</span></label></div><p class="n" id="nmode"></p></fieldset>
+<div class="vd" aria-live="polite"><output id="note">…</output><strong id="etat">Contrôle en cours</strong><p class="n" id="conseil"></p></div>
+<p class="n" id="ntel" hidden></p>
+<div class="l"><button class="b p" id="tele" type="button">Télécharger</button><button class="b" id="auto" type="button">Trouver le plus discret lisible</button><button class="b" id="tester" type="button">Tester avec mon téléphone</button></div>
+<p class="n" id="msg" role="status"></p><div id="sortie" hidden></div>
+<details><summary>Style du code</summary><div>
+<fieldset id="fforme"><legend>Forme des points</legend><div class="seg"><label><input type="radio" name="forme" value="rond"><span>Ronds</span></label><label><input type="radio" name="forme" value="carre"><span>Carrés</span></label></div></fieldset>
+<fieldset><legend>Repères des coins</legend><div class="seg"><label><input type="radio" name="yeux" value="rond"><span>Arrondis</span></label><label><input type="radio" name="yeux" value="droit"><span>Droits</span></label></div></fieldset>
+<fieldset><legend>Finesse du motif</legend><div class="seg"><label><input type="radio" name="fin" value="3"><span>Gros</span></label><label><input type="radio" name="fin" value="6"><span>Moyen</span></label><label><input type="radio" name="fin" value="9"><span>Fin</span></label></div><p class="n">Un motif fin se voit moins, mais il faut l'imprimer plus grand.</p></fieldset>
+<fieldset><legend>Bord du code</legend><div class="seg"><label><input type="radio" name="marge" value="0"><span>Fondu dans l'image</span></label><label><input type="radio" name="marge" value="1"><span>Marge blanche</span></label></div></fieldset>
+</div></details>
+<details id="fcadre"><summary>Cadrage de l'image</summary><div>
+<div><label class="t" for="zoom">Zoom</label><input id="zoom" type="range" min="1" max="4" step=".02"></div>
+<div><label class="t" for="ox">Position horizontale</label><input id="ox" type="range" min="0" max="1" step=".01"></div>
+<div><label class="t" for="oy">Position verticale</label><input id="oy" type="range" min="0" max="1" step=".01"></div>
+</div></details>
+<details><summary>Fichier à télécharger</summary><div class="l" style="display:flex"><label>Format <select id="ext"><option value="png">PNG</option><option value="jpg">JPG</option></select></label><label>Grand côté <select id="cote"><option value="1080">1080 px</option><option value="2000">2000 px</option><option value="4000">4000 px</option></select></label></div></details>
+<details><summary>Avant d'imprimer</summary><div><p class="n" style="font-size:16px;color:inherit">Teste avec un iPhone et un Android, à la taille réelle et sous la lumière du lieu. La note sur 8 est une simulation. Prévois un code d'au moins 3 cm de côté, davantage avec un degré discret. Ajoute « Scanne l'image » à côté, sinon personne ne devinera qu'il y a un code.</p>
+<p class="n">Images d'exemple : chat (S. van der Walt, CC0), champ profond de Hubble (NASA/ESA), lion (Microsoft Fluent Emoji, MIT).</p></div></details>
+<button class="b" id="raz" type="button" style="justify-self:start">Réinitialiser les réglages</button>
+</section></main>
+<dialog id="dlg" aria-labelledby="dt"><div>
+<h2 id="dt">Scanne ce code avec ton téléphone</h2>
+<canvas id="tc" role="img" aria-label="Code à scanner"></canvas>
+<div class="seg" id="cm"><label><input type="radio" name="cm" value="3"><span>3 cm</span></label><label><input type="radio" name="cm" value="5" checked><span>5 cm</span></label><label><input type="radio" name="cm" value="8"><span>8 cm</span></label></div>
+<p class="n" id="dn"></p>
+<div class="l"><button class="b p" id="lu" type="button">Lu, plus discret</button><button class="b" id="paslu" type="button">Pas lu, plus visible</button><button class="b" id="fermer" type="button">Fermer</button></div>
+<p class="n">Tailles approximatives, selon ton écran. Monte la luminosité.</p>
+</div></dialog>
+<script>/*LIBS*/</script>
+<script>/*CORE*/</script>
+<script>
+{
+const $=i=>document.getElementById(i),EX=/*EX*/[];
+const DEF={mode:'inc',deg:40,forme:'rond',yeux:'rond',fin:'6',marge:'0',zoom:1,ox:.5,oy:.5,taille:.5,px:.92,py:.92,larg:.07,ext:'png',cote:'2000'};
+const IMG0='Ou dépose un fichier sur l’aperçu, ou colle une image. Elle reste dans ton navigateur.';
+let S={...DEF,cadre:'carre',tel:{},lien:'https://exemple.fr/a'},img=null,mat=null,jeton=0,nomImg='exemple',traits=[],peint=false;
+try{Object.assign(S,JSON.parse(localStorage.getItem('qrimg')||'{}'),{zoom:1,ox:.5,oy:.5})}catch(e){}
+const garder=()=>{try{localStorage.setItem('qrimg',JSON.stringify(S))}catch(e){}};
+const PAS=[0,30,60,80,95],NOMS=['Net','Marqué','Fondu','Discret','Infime'],RAD=['mode','forme','yeux','fin','marge','cadre'],GLI=['zoom','ox','oy','deg','taille','larg'];
+const marge=()=>S.marge==='1',q=()=>marge()?4:2,ent=()=>S.cadre==='entier',bn=v=>Math.min(1,Math.max(0,v));
+
+// Carré de l'image (en pixels d'origine) où va le code.
+function region(){
+  const w=img.width,h=img.height,m=Math.min(w,h);
+  if(ent()){const c=m*S.taille;return {x:(w-c)*S.px,y:(h-c)*S.py,c}}
+  const c=m/S.zoom;return {x:(w-c)*S.ox,y:(h-c)*S.oy,c};
+}
+function source(P,m=mat){
+  const W=(m.size+2*q())*P,c=document.createElement('canvas');c.width=c.height=W;
+  const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,W,W);x.imageSmoothingQuality='high';
+  const a=marge()&&!ent()?q()*P:0,w=W-2*a,r=region(),k=w/r.c;
+  x.save();x.beginPath();x.rect(a,a,w,w);x.clip();x.drawImage(img,a-r.x*k,a-r.y*k,img.width*k,img.height*k);x.restore();
+  return x.getImageData(0,0,W,W);
+}
+// Part protégée de chaque case, d'après les coups de pinceau posés sur l'image.
+function protege(m){
+  if(!traits.length)return null;
+  const n=m.size,r=region(),q0=marge()&&!ent()?0:q(),pas=r.c/(n+2*q0),o=new Float32Array(n*n);
+  for(let l=0;l<n;l++)for(let c=0;c<n;c++){const x=r.x+(c+q0+.5)*pas,y=r.y+(l+q0+.5)*pas;
+    for(const t of traits){for(const p of t.p)if(Math.hypot(x-p[0],y-p[1])<t.r){o[l*n+c]=1;break}if(o[l*n+c])break}}
+  return o;
+}
+let prot=null;
+const incr=(src,P,deg,m=mat)=>incruster(src,m,q(),P,deg/100,S.forme,marge(),S.yeux,prot);
+const rendu=(src,P,deg)=>S.mode==='tra'?calque(src,mat,q(),P,deg/100,marge(),S.yeux,prot):incr(src,P,deg);
+const idata=r=>new ImageData(r.data,r.width,r.height);
+function poser(cv,r){cv.width=r.width;cv.height=r.height;cv.getContext('2d').putImageData(idata(r),0,0)}
+// Image finale : le carré seul, ou replacé dans l'image entière. Rend aussi l'endroit du code.
+function fond(P){
+  const W=(mat.size+2*q())*P,r=region(),k=W/r.c,c=document.createElement('canvas');
+  c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(img,0,0,c.width,c.height);return c;
+}
+function composer(cv,src,P,deg,f){
+  const r=rendu(src,P,deg);if(!ent()){poser(cv,r);return {x:0,y:0,c:r.width}}
+  const g=region(),k=r.width/g.c,x0=Math.min(f.width-r.width,Math.round(g.x*k)),y0=Math.min(f.height-r.width,Math.round(g.y*k));
+  if(cv.width!==f.width||cv.height!==f.height){cv.width=f.width;cv.height=f.height}
+  const x=cv.getContext('2d');x.drawImage(f,0,0);x.putImageData(idata(r),x0,y0);return {x:x0,y:y0,c:r.width};
+}
+const pasPour=T=>{const N=mat.size+2*q();return ent()?T*region().c/Math.max(img.width,img.height)/N:T/N};
+
+// Huit masques sont permis pour un même lien : on prend celui qui colle le mieux à l'image.
+function choisirMasque(){
+  const t=S.lien.trim();mat=null;prot=null;if(!t)return 'Colle un lien pour commencer.';
+  try{
+    let best=1/0,m0=null,src=null;
+    for(let i=0;i<8;i++){const m=matrice(QRCode,t,+S.fin,i);if(!src){src=source(6,m);prot=protege(m)}const e=incr(src,6,70,m).effort;if(e<best){best=e;m0=m}}
+    mat=m0;return '';
+  }catch(e){return 'Texte trop long pour un QR code. Raccourcis-le.'}
+}
+const ZH=new Map([[ZXing.DecodeHintType.TRY_HARDER,true],[ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.QR_CODE]]]);
+let natif=null;try{if('BarcodeDetector'in window)natif=new BarcodeDetector({formats:['qr_code']})}catch(e){}
+async function lit(id,t){
+  const W=id.width;
+  try{const g=new Uint8ClampedArray(W*W);for(let i=0;i<g.length;i++)g[i]=lum(id.data,i*4);
+    if(new ZXing.QRCodeReader().decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.RGBLuminanceSource(g,W,W))),ZH).getText()===t)return true}catch(e){}
+  try{const r=jsQR(id.data,W,W);if(r&&r.data===t)return true}catch(e){}
+  if(natif)try{if((await natif.detect(id)).some(b=>b.rawValue===t))return true}catch(e){}
+  return false;
+}
+const ESS=[[720,0],[720,1],[480,0],[480,1],[340,0],[340,1],[250,0],[250,1]];
+const tc=document.createElement('canvas'),tx=tc.getContext('2d',{willReadFrequently:true});
+async function controle(cv,z,actif,strict){
+  let ok=0;const t=S.lien.trim(),b=ent()?z.c*.06:0;
+  for(const [W,dur] of ESS){
+    tc.width=tc.height=W;tx.imageSmoothingQuality='high';tx.fillStyle='#777';tx.fillRect(0,0,W,W);
+    if(dur){tx.translate(W/2,W/2);tx.rotate(.07);tx.scale(.9,.9);tx.translate(-W/2,-W/2)}
+    tx.drawImage(cv,z.x-b,z.y-b,z.c+2*b,z.c+2*b,0,0,W,W);tx.resetTransform();const id=tx.getImageData(0,0,W,W);
+    if(dur){let s=7;for(let i=0;i<id.data.length;i+=4){s=(s*16807)%2147483647;const b=(s/2147483647-.5)*18;id.data[i]+=b;id.data[i+1]+=b;id.data[i+2]+=b}}
+    const r=await lit(id,t);ok+=r;
+    await new Promise(r=>setTimeout(r));if(!actif())return -1;
+    if(strict&&!r)return ok;
+  }
+  return ok;
+}
+function verdict(n){
+  const [c,e,k]=n===8?['ok','Se lit bien','Réussi à toutes les tailles testées, même penché et avec du grain.']:n>=4?['mid','Fragile','Se lit de près ou en grand. Baisse un peu le degré pour un usage public.']:['ko','Ne pas utiliser',traits.length?'Baisse le degré, ou protège une zone plus petite.':'Trop discret pour être lu. Baisse le degré ou lance la recherche automatique.'];
+  $('note').textContent=n+'/8';$('note').className=$('etat').className=c;$('etat').textContent=e;$('conseil').textContent=k;
+}
+let srcV=null,PV=16,fondV=null,zoneV=null,h=0;
+function telNote(){const v=S.tel[S.mode];$('ntel').hidden=v==null;if(v!=null)$('ntel').textContent=`Avec ton téléphone : lu jusqu’à ${v} % au dernier test, avec l’image utilisée ce jour-là.`}
+function dessiner(){
+  if(!mat)return;
+  zoneV=composer($('vue'),srcV,PV,S.deg,fondV);calque2();
+  $('deg').value=S.deg;$('vdeg').textContent=S.deg+' %';$('deg').setAttribute('aria-valuetext',S.deg+' %');
+  const pr=PAS.reduce((a,b)=>Math.abs(b-S.deg)<Math.abs(a-S.deg)?b:a);
+  [...$('etapes').children].forEach((b,i)=>b.setAttribute('aria-pressed',PAS[i]===pr));
+  const j=++jeton;clearTimeout(h);$('note').textContent='…';$('note').className=$('etat').className='';$('etat').textContent='Contrôle en cours';$('conseil').textContent='';
+  h=setTimeout(async()=>{const n=await controle($('vue'),zoneV,()=>j===jeton);if(n>=0)verdict(n)},220);
+}
+function tout(){
+  if(!img)return;
+  const err=choisirMasque(),v=mat?(mat.size-17)/4:0;
+  $('nlien').textContent=err||(S.lien.trim()==='https://exemple.fr/a'?'Lien d’exemple, remplace-le par le tien.':v>+S.fin?'Lien long : le motif est plus fin que demandé. Un lien court donne un meilleur résultat.':'');
+  for(const b of ['tele','auto','tester'])$(b).disabled=!mat;
+  if(ent()){const cm=region().c/img.width*21;$('ntaille').textContent=`Sur une affiche A4 en portrait, le code ferait environ ${cm.toFixed(1).replace('.',',')} cm.`+(cm<3?' C’est trop petit : vise 3 cm ou plus.':'')}
+  if(!mat){jeton++;clearTimeout(h);$('note').textContent='–';$('note').className=$('etat').className='';$('etat').textContent='Rien à lire';$('conseil').textContent='';return}
+  PV=ent()?Math.min(16,Math.max(5,Math.round(pasPour(1200)))):16;
+  srcV=source(PV);fondV=ent()?fond(PV):null;const srcE=source(6);
+  [...$('etapes').children].forEach((b,i)=>poser(b.firstChild,rendu(srcE,6,PAS[i])));
+  dessiner();garder();
+}
+let ht=0;const bientot=()=>{clearTimeout(ht);ht=setTimeout(tout,120)};
+
+// Calque d'aide : zones protégées pendant le pinceau, cadre du code pendant un déplacement.
+function vueImg(){const r=ent()?{x:0,y:0,w:img.width,h:img.height}:region(),w=r.w||r.c,m=marge()&&!ent()&&mat?q()/(mat.size+2*q()):0;return {x:r.x-w*m/(1-2*m),y:r.y-w*m/(1-2*m),w:w/(1-2*m)}}
+function calque2(cadre){
+  const c=$('cal'),v=$('vue'),x=(c.width=v.width,c.height=v.height,c.getContext('2d')),g=vueImg(),k=c.width/g.w;
+  if(peint){x.fillStyle='#00c46a';x.globalAlpha=.45;x.beginPath();for(const t of traits)for(const p of t.p){const a=(p[0]-g.x)*k,b=(p[1]-g.y)*k;x.moveTo(a+t.r*k,b);x.arc(a,b,t.r*k,0,7)}x.fill();x.globalAlpha=1}
+  if(cadre){const r=region();x.lineWidth=Math.max(3,c.width/250);x.strokeStyle='#fff';x.strokeRect(r.x*k,r.y*k,r.c*k,r.c*k);x.setLineDash([12,12]);x.strokeStyle='#000';x.strokeRect(r.x*k,r.y*k,r.c*k,r.c*k)}
+}
+function charger(url,nom,i=-1){
+  const im=new Image();
+  im.onload=()=>{
+    if(!im.width){$('info').textContent='Image sans dimensions. Essaie un PNG.';return}
+    img=im;nomImg=nom;traits=[];S.zoom=1;S.ox=S.oy=.5;const R=im.width/im.height;S.cadre=R>.87&&R<1.15?'carre':i<0?'entier':S.cadre;champs();
+    [...$('ex').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+    $('info').textContent=i<0&&Math.min(im.width,im.height)<900?`Image de ${im.width} × ${im.height} px : un peu petite, vise 1500 px pour l’impression.`:IMG0;tout()};
+  im.onerror=()=>{$('info').textContent='Format non lu par ce navigateur. Essaie un JPG ou un PNG.'};im.src=url;
+}
+const fichier=f=>{if(f&&f.type.startsWith('image/'))charger(URL.createObjectURL(f),f.name.replace(/\.[^.]+$/,''));else if(f)$('info').textContent='Ce fichier n’est pas une image.'};
+function champs(){
+  for(const k of GLI)$(k).value=S[k];for(const k of ['ext','cote'])$(k).value=S[k];
+  for(const k of RAD)for(const r of document.getElementsByName(k))r.checked=r.value===S[k];
+  const t=S.mode==='tra';$('fforme').hidden=t;$('tdeg').textContent=t?'Degré de transparence':'Degré d’incrustation';
+  $('nmode').textContent=t?'Un QR noir et blanc est posé en calque, et son opacité baisse.':'L’image est éclaircie ou assombrie point par point, seulement là où il le faut.';
+  $('ftaille').hidden=!ent();$('fcadre').hidden=ent();
+  $('pinceau').setAttribute('aria-pressed',peint);$('opt').hidden=!peint;$('gom').hidden=$('gom1').hidden=!traits.length;
+  $('vue').style.touchAction=peint||ent()?'none':'pan-y';$('vue').style.cursor=peint?'crosshair':'grab';
+  $('aide').textContent=peint?'Peins sur un visage, un logo ou un texte : les points s’y effacent presque. Reste sur de petites zones, le code ne supporte que peu de manques.':ent()?'Fais glisser le code pour le placer.':'';telNote();
+}
+
+PAS.forEach((p,i)=>{const b=document.createElement('button');b.type='button';b.append(document.createElement('canvas'),NOMS[i]);b.onclick=()=>{S.deg=p;dessiner();garder()};$('etapes').append(b)});
+EX.forEach((e,i)=>{const b=document.createElement('button');b.type='button';b.title='Exemple : '+e.n;b.setAttribute('aria-label',b.title);b.style.backgroundImage=`url(${e.u})`;b.onclick=()=>charger(e.u,e.n,i);$('ex').append(b)});
+$('lien').value=S.lien;
+$('lien').oninput=e=>{S.lien=e.target.value;bientot()};
+$('deg').oninput=e=>{S.deg=+e.target.value;dessiner();garder()};
+for(const k of ['zoom','ox','oy','taille'])$(k).oninput=e=>{S[k]=+e.target.value;if(k==='taille')calque2(1);bientot()};
+$('larg').oninput=e=>{S.larg=+e.target.value;garder()};
+for(const k of ['ext','cote'])$(k).onchange=e=>{S[k]=e.target.value;garder()};
+for(const k of RAD)for(const r of document.getElementsByName(k))r.onchange=e=>{S[k]=e.target.value;$('msg').textContent='';champs();tout()};
+$('raz').onclick=()=>{Object.assign(S,DEF);traits=[];peint=false;champs();tout()};
+$('choisir').onclick=()=>$('fichier').click();
+$('fichier').onchange=e=>{fichier(e.target.files[0]);e.target.value=''};
+addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])][0];if(f)fichier(f)});
+addEventListener('dragover',e=>{e.preventDefault();$('zone').className='sur'});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)$('zone').className=''});
+addEventListener('drop',e=>{e.preventDefault();$('zone').className='';fichier(e.dataTransfer.files[0])});
+const voir=o=>{if(!mat||!srcV)return;if(!o)composer($('vue'),srcV,PV,S.deg,fondV);else{const x=$('vue').getContext('2d');fondV?x.drawImage(fondV,0,0):x.putImageData(srcV,0,0)}};
+let vo=false;$('orig').onpointerdown=()=>{vo=true;voir(1)};for(const n of ['pointerup','pointerleave','pointercancel','blur'])$('orig').addEventListener(n,()=>{if(vo){vo=false;voir(0)}});
+$('orig').onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();vo=true;voir(1)}};$('orig').onkeyup=()=>{if(vo){vo=false;voir(0)}};
+$('pinceau').onclick=()=>{peint=!peint;champs();if(mat)calque2()};
+$('gom').onclick=()=>{traits=[];champs();tout()};$('gom1').onclick=()=>{traits.pop();champs();tout()};
+
+let pr=null;const V=$('vue');
+const point=e=>{const b=V.getBoundingClientRect(),g=vueImg(),k=g.w/b.width;return [g.x+(e.clientX-b.left)*k,g.y+(e.clientY-b.top)*k]};
+V.onpointerdown=e=>{
+  if(!img||!mat||e.button>0)return;
+  if(peint){traits.push({r:S.larg*(ent()?region().c:vueImg().w),p:[point(e)]});pr={t:traits.at(-1)};calque2()}
+  else if(ent()){const p=point(e),r=region();if(p[0]<r.x||p[1]<r.y||p[0]>r.x+r.c||p[1]>r.y+r.c){const w=img.width-r.c,h=img.height-r.c;S.px=w?bn((p[0]-r.c/2)/w):0;S.py=h?bn((p[1]-r.c/2)/h):0}pr={p,x:S.px,y:S.py};calque2(1)}
+  else if(e.pointerType==='mouse')pr={c:1,p:[e.clientX,e.clientY],x:S.ox,y:S.oy};
+  if(pr)try{V.setPointerCapture(e.pointerId)}catch(e){}
+};
+V.onpointermove=e=>{
+  if(!pr)return;
+  if(pr.t){const a=pr.t.p.at(-1),b=point(e),d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(d/(pr.t.r*.4));if(d>pr.t.r*.2)for(let i=1;i<=n;i++)pr.t.p.push([a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n]);calque2()}
+  else if(pr.c){const r=region(),k=r.c/V.clientWidth,w=img.width-r.c,h=img.height-r.c;if(w)S.ox=bn(pr.x-(e.clientX-pr.p[0])*k/w);if(h)S.oy=bn(pr.y-(e.clientY-pr.p[1])*k/h);champs();bientot()}
+  else{const p=point(e),r=region(),w=img.width-r.c,h=img.height-r.c;if(w)S.px=bn(pr.x+(p[0]-pr.p[0])/w);if(h)S.py=bn(pr.y+(p[1]-pr.p[1])/h);calque2(1)}
+};
+V.onpointerup=V.onpointercancel=()=>{if(!pr)return;const c=pr.c;pr=null;if(!c){champs();tout()}};
+
+$('auto').onclick=async()=>{
+  const b=$('auto');b.disabled=true;clearTimeout(h);const j=++jeton,c=document.createElement('canvas');let tr=-1;
+  for(let g=100;g>=0;g-=4){$('etat').textContent=`Essai à ${g} %`;const z=composer(c,srcV,PV,g,fondV),n=await controle(c,z,()=>j===jeton,true);if(n<0)break;if(n===8){tr=g;break}}
+  b.disabled=!mat;if(j!==jeton)return;
+  if(tr>=0){S.deg=tr;$('msg').textContent=`Degré le plus discret qui passe les 8 essais : ${tr} %.`}
+  else $('msg').textContent='Aucun degré ne passe les 8 essais. Essaie la marge blanche, une zone protégée plus petite, un motif plus gros ou un lien plus court.';
+  dessiner();garder();
+};
+
+// Essai au vrai téléphone : le code s'affiche seul, à taille choisie, et on note le dernier degré lu.
+function essai(){
+  const z=zoneV,b=ent()?z.c*.06:0,c=$('tc'),cm=+document.querySelector('[name=cm]:checked').value;
+  c.width=c.height=z.c+2*b;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.width);x.drawImage(V,z.x-b,z.y-b,c.width,c.width,0,0,c.width,c.width);c.style.width=cm*c.width/z.c+'cm';
+  const v=S.tel[S.mode];$('dn').textContent=`Degré affiché : ${S.deg} %.`+(v==null?'':` Dernier degré lu : ${v} %.`);$('lu').disabled=S.deg>=100;$('paslu').disabled=S.deg<=0;
+}
+$('tester').onclick=()=>{essai();$('dlg').showModal()};
+const bouge=d=>{S.deg=Math.min(100,Math.max(0,S.deg+d));dessiner();essai();telNote();garder()};
+$('lu').onclick=()=>{S.tel[S.mode]=S.deg;bouge(5)};$('paslu').onclick=()=>{if(S.tel[S.mode]>=S.deg)delete S.tel[S.mode];bouge(-5)};
+$('cm').onchange=essai;$('fermer').onclick=()=>$('dlg').close();
+
+let dl=null;window.claude?.use?.('downloads').then(d=>dl=d,()=>{});
+$('tele').onclick=async()=>{
+  const T=+S.cote,r=ent()?Math.max(img.width,img.height)/region().c:1;let P=Math.max(4,Math.ceil(pasPour(T)));while(P>4&&(mat.size+2*q())*P*r>6000)P--;
+  const c=document.createElement('canvas');composer(c,source(P),P,S.deg,ent()?fond(P):null);
+  const jpg=S.ext==='jpg',bl=await new Promise(r=>c.toBlob(r,jpg?'image/jpeg':'image/png',.95)),nom='qr_'+(nomImg.normalize('NFD').replace(/[^\w-]+/g,'_').slice(0,40)||'image')+'_'+S.deg+'.'+S.ext;
+  if(dl)try{await dl.save({filename:nom,data:bl});$('msg').textContent=`Fichier de ${c.width} × ${c.height} px enregistré.`;$('sortie').hidden=true;return}catch(e){if(e&&e.code==='declined'){$('msg').textContent='Téléchargement annulé.';return}}
+  if(!window.claude){const l=document.createElement('a');l.href=URL.createObjectURL(bl);l.download=nom;document.body.append(l);l.click();l.remove();$('sortie').hidden=true;$('msg').textContent=`Fichier de ${c.width} × ${c.height} px téléchargé.`;return}
+  const im=new Image();im.alt='QR code final';im.src=URL.createObjectURL(bl);$('sortie').replaceChildren(im);$('sortie').hidden=false;
+  $('msg').textContent='Clic droit ou appui long sur l’image ci-dessous, puis « Enregistrer l’image ».';
+};
+charger(EX[0].u,EX[0].n,0);
+}
+</script></body></html>
