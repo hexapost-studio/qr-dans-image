@@ -6,7 +6,9 @@ Tout se passe dans le navigateur : l'image et le lien ne sont envoyés nulle par
 
 ## Utiliser
 
-Télécharge `index.html` et ouvre-le dans un navigateur. Seules les polices viennent d'internet ; sans connexion, l'outil marche avec les polices du système.
+**En ligne :** https://hexapost-studio.github.io/qr-dans-image/
+
+Ou télécharge `index.html` et ouvre-le dans un navigateur. Seules les polices viennent d'internet ; sans connexion, l'outil marche avec les polices du système.
 
 1. Choisis une image.
 2. Colle ton lien (court de préférence : le motif est plus simple).
