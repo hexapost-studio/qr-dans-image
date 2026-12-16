@@ -36,6 +36,8 @@ npm test
 
 `npm run build` assemble `src/page.html`, `src/moteur.js`, les images d'exemple et les bibliothèques dans `index.html`. Modifie `src/`, jamais `index.html`.
 
-## Bibliothèques et images
+## Licence
 
-Voir [TIERS.md](TIERS.md).
+Projet libre, sous [licence MIT](LICENSE) : tu peux l'utiliser, le modifier et le partager, y compris pour un usage commercial, en gardant la mention de licence.
+
+Les bibliothèques et images d'exemple gardent leur propre licence : voir [TIERS.md](TIERS.md).
